@@ -1,0 +1,147 @@
+modules:
+  jira:issuePanel:
+    - key: decision-trail-panel
+      resource: panel
+      resolver:
+        function: resolver
+      render: native
+      title: Decision Trail
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  rovo:agent:
+    - key: decision-trail-agent
+      name: Decision Trail
+      description: Remembers why your team decided what it decided. Finds earlier decisions, warns when
+        a work item conflicts with one, and records new decisions with their rationale.
+      prompt: resource:agent-prompt;prompt.md
+      conversationStarters:
+        - Does this work item conflict with an earlier decision?
+        - Why did we decide to do it this way?
+        - Record the decision we just made on this work item
+      actions:
+        - find-decisions
+        - check-conflicts
+        - record-decision
+
+  rovo:mcp:
+    - key: decision-trail-mcp
+      name: Decision Trail
+      tools:
+        - find-decisions
+        - check-conflicts
+        - record-decision
+
+  action:
+    - key: find-decisions
+      name: Find decisions
+      function: findDecisions
+      actionVerb: GET
+      description: |
+        Searches recorded team decisions, Confluence decision pages and decision-labelled Jira work items
+        for a topic. Use it for "why did we choose X", "what did we decide about Y" or "has this come up before".
+      inputs:
+        topic:
+          title: Topic
+          type: string
+          required: true
+          description: The subject to search for, in a few plain words, for example "payment retries" or "database choice".
+    - key: check-conflicts
+      name: Check for conflicts
+      function: checkConflicts
+      actionVerb: GET
+      description: |
+        For one Jira work item, or a proposed change described in words, returns the earlier decisions that
+        are most relevant to it, with rationale, who decided, linked goals and who took part in the discussion.
+        Use it for "does this conflict with anything we decided" or "is this safe to do".
+      inputs:
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: The Jira work item key, for example PAY-12. Leave empty to use the work item on screen.
+        proposal:
+          title: Proposal
+          type: string
+          required: false
+          description: A proposed change in plain words, when there is no work item to check.
+    - key: record-decision
+      name: Record a decision
+      function: recordDecision
+      actionVerb: CREATE
+      description: |
+        Saves a team decision with its rationale and rejected alternatives, and leaves a visible comment on
+        the linked Jira work item. Use it when the user says a decision was made and wants it remembered.
+      inputs:
+        title:
+          title: Title
+          type: string
+          required: true
+          description: A short name for the decision, for example "Use Postgres for the ledger".
+        decision:
+          title: Decision
+          type: string
+          required: true
+          description: What was decided, in one or two sentences.
+        rationale:
+          title: Rationale
+          type: string
+          required: true
+          description: Why it was decided.
+        alternatives:
+          title: Alternatives
+          type: string
+          required: false
+          description: Options that were considered and rejected, and why.
+        issueKey:
+          title: Work item key
+          type: string
+          required: false
+          description: The Jira work item this decision belongs to. Leave empty to use the work item on screen.
+        supersedes:
+          title: Supersedes
+          type: string
+          required: false
+          description: The id of an earlier decision this one replaces.
+
+  function:
+    - key: findDecisions
+      handler: index.findDecisions
+    - key: checkConflicts
+      handler: index.checkConflicts
+    - key: recordDecision
+      handler: index.recordDecision
+    - key: resolver
+      handler: index.resolver
+
+resources:
+  - key: agent-prompt
+    path: prompts
+  - key: panel
+    path: src/frontend/index.jsx
+
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - write:jira-work
+    - read:jira-user
+    - search:confluence
+    - read:confluence-content.summary
+    - read:graph:issue:jira
+    - read:graph:issue-comment:jira
+    - read:graph:user:atlassian
+    - read:graph:goal:atlassian
+
+app:
+  runtime:
+    name: nodejs22.x
+  rovo:
+    tag: dectrail
+    description: Decision memory for software teams. Finds, checks and records team decisions across Jira and Confluence.
+    keywords:
+      - decisions
+      - rationale
+      - conflicts
+      - ADR
+  # forge register writes the real app id here. Do not ship this placeholder.
+  id: ari:cloud:ecosystem::app/REPLACE-ME

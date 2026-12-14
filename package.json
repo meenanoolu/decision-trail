@@ -1,0 +1,18 @@
+{
+  "name": "decision-trail",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Decision memory for Jira and Confluence, built on Forge, Rovo and Teamwork Graph.",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "@forge/api": "^8.4.0",
+    "@forge/bridge": "^5.0.0",
+    "@forge/kvs": "^1.0.0",
+    "@forge/react": "^11.0.0",
+    "@forge/resolver": "^1.7.0",
+    "react": "^18.2.0"
+  }
+}
